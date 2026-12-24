@@ -10,12 +10,13 @@ with Xiph.Org.
 products, the interpolation coefficients and the position in the sinc table.
 
 ```cpp
-using output = id<"[-32767..32767] clamp|round_floor">;
+using q15 = id<"[-1..1) 1/32768">;   // its raw is the int16_t
+using output = id<"[-32767/32768..32767/32768] 1/32768 clamp|round_floor">;
 
 total sum{0};
 for (unsigned int i = 0; i < len; ++i)
    sum += sample(a[i]) * sample(b[i]);
-return output{(sum + 16384_q) / 32768_q}.raw();
+return output{sum + half_step}.raw();
 ```
 
 ## Results
@@ -36,15 +37,17 @@ The output is that of the C code, bit for bit, except where the C code overflows
 
 | Rates, quality | C | libq |
 |---|---|---|
-| 44100 → 48000, 4 | 61 ns | 57 ns |
-| 44100 → 48000, 10 | 218 ns | 161 ns |
-| 48000 → 16000, 4 | 5 ns | 21 ns |
-| 48000 → 16000, 10 | 17 ns | 82 ns |
+| 44100 → 48000, 4 | 63 ns | 52 ns |
+| 44100 → 48000, 10 | 228 ns | 159 ns |
+| 48000 → 16000, 4 | 5 ns | 22 ns |
+| 48000 → 16000, 10 | 17 ns | 85 ns |
 
 A ratio that needs no interpolation is slower: its sum is 64 bits wide here. The
-C code with a 64-bit sum takes the same 21 and 82 ns.
+C code with a 64-bit sum takes about the same.
 
 ## Run
+
+It needs a libq newer than 0.15.0; [`CMakeLists.txt`](CMakeLists.txt) names the commit.
 
 ```bash
 cmake -B build -S libq -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16 \
