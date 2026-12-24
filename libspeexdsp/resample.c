@@ -104,6 +104,13 @@ static void speex_free(void *ptr) {free(ptr);}
 #include "resample_neon.h"
 #endif
 
+#ifdef USE_LIBQ
+#ifndef FIXED_POINT
+#error "USE_LIBQ is for FIXED_POINT"
+#endif
+#include "resample_libq.h"
+#endif
+
 /* Number of elements to allocate on the stack */
 #ifdef VAR_ARRAYS
 #define FIXED_STACK_ALLOC 8192
@@ -298,7 +305,8 @@ static spx_word16_t sinc(float cutoff, float x, int N, const struct FuncDef *win
 }
 #endif
 
-#ifdef FIXED_POINT
+#ifdef OVERRIDE_CUBIC_COEF
+#elif defined(FIXED_POINT)
 static void cubic_coef(spx_word16_t x, spx_word16_t interp[4])
 {
    /* Compute interpolation coefficients. I'm not sure whether this corresponds to cubic interpolation
@@ -451,8 +459,14 @@ static int resampler_basic_interpolate_single(SpeexResamplerState *st, spx_uint3
    {
       const spx_word16_t *iptr = & in[last_sample];
 
+#ifdef USE_LIBQ
+      spx_word16_t frac;
+      const int offset = sinc_table_position(samp_frac_num, st->oversample, st->den_rate, &frac);
+#else
       const int offset = samp_frac_num*st->oversample/st->den_rate;
-#ifdef FIXED_POINT
+#endif
+#ifdef USE_LIBQ
+#elif defined(FIXED_POINT)
       const spx_word16_t frac = PDIV32(SHL32((samp_frac_num*st->oversample) % st->den_rate,15),st->den_rate);
 #else
       const spx_word16_t frac = ((float)((samp_frac_num*st->oversample) % st->den_rate))/st->den_rate;
