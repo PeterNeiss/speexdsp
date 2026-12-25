@@ -6,7 +6,7 @@ include(FetchContent)
 FetchContent_Declare(
     libq
     GIT_REPOSITORY https://github.com/PeterNeiss/libq.git
-    GIT_TAG 1513688cd4bc4d7bb6728429c0be9448b6e73d08 # after 0.15.0
+    GIT_TAG 3b77b12172943417bb89836c8271c8efdb0adda2 # after 0.15.0
 )
 FetchContent_MakeAvailable(libq)
 
@@ -26,5 +26,10 @@ add_executable(compare compare.c)
 target_link_libraries(compare PRIVATE resample_c resample_libq kernels m)
 set_target_properties(compare PROPERTIES LINKER_LANGUAGE CXX)
 
+add_executable(coefficients coefficients.c)
+target_include_directories(coefficients PRIVATE ${root}/include/speex ${root}/libspeexdsp)
+target_link_libraries(coefficients PRIVATE m)
+
 enable_testing()
+add_test(NAME coefficients COMMAND coefficients)
 add_test(NAME compare COMMAND compare)

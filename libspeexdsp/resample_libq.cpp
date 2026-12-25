@@ -19,8 +19,19 @@ using q15 = id<"[-1..1) 1/32768">;
 using output = id<"[-32767/32768..32767/32768] 1/32768 clamp|round_floor">;
 /* The sum of up to 2^16 products. */
 using total = id<"[-0x1p16..0x1p16] 0x1p-30 unsafe">;
+/* The sum over one half of a filter, in 32 bits. The magnitudes of all its coefficients add up to 3.1 at the most, which
+   would not fit, but those of either half to 1.8 (libq/coefficients.c checks it): no input can take it out of its range. */
+using half_total = id<"[-2..2) 0x1p-30 unsafe">;
 
 constexpr q15 sample(std::int16_t raw) { return q15::from_raw(raw, q::unsafe); }
+
+half_total sum_of_half(const std::int16_t *a, const std::int16_t *b, unsigned int len)
+{
+   half_total sum{0};
+   for (unsigned int i = 0; i < len; ++i)
+      sum += sample(a[i]) * sample(b[i]);
+   return sum;
+}
 
 /* Rounded down after adding half a step: to the nearest, a tie upwards. */
 constexpr auto half_step = 0x1p-16_q;
@@ -29,9 +40,8 @@ constexpr auto half_step = 0x1p-16_q;
 
 extern "C" std::int32_t inner_product_single(const std::int16_t *a, const std::int16_t *b, unsigned int len)
 {
-   total sum{0};
-   for (unsigned int i = 0; i < len; ++i)
-      sum += sample(a[i]) * sample(b[i]);
+   const unsigned int half = len / 2; /* (a filter's length is a multiple of 8) */
+   const auto sum = sum_of_half(a, b, half) + sum_of_half(a + half, b + half, half);
    return output{sum + half_step}.raw();
 }
 

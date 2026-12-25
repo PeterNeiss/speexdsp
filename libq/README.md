@@ -13,10 +13,11 @@ products, the interpolation coefficients and the position in the sinc table.
 using q15 = id<"[-1..1) 1/32768">;   // its raw is the int16_t
 using output = id<"[-32767/32768..32767/32768] 1/32768 clamp|round_floor">;
 
-total sum{0};
+using half_total = id<"[-2..2) 0x1p-30 unsafe">;   // the sum over half a filter, in 32 bits
+
+half_total sum{0};
 for (unsigned int i = 0; i < len; ++i)
    sum += sample(a[i]) * sample(b[i]);
-return output{sum + half_step}.raw();
 ```
 
 ## Results
@@ -37,13 +38,15 @@ The output is that of the C code, bit for bit, except where the C code overflows
 
 | Rates, quality | C | libq |
 |---|---|---|
-| 44100 → 48000, 4 | 63 ns | 52 ns |
-| 44100 → 48000, 10 | 228 ns | 159 ns |
-| 48000 → 16000, 4 | 5 ns | 22 ns |
-| 48000 → 16000, 10 | 17 ns | 85 ns |
+| 44100 → 48000, 4 | 60 ns | 43 ns |
+| 44100 → 48000, 10 | 218 ns | 146 ns |
+| 48000 → 16000, 4 | 5 ns | 9 ns |
+| 48000 → 16000, 10 | 16 ns | 18 ns |
 
-A ratio that needs no interpolation is slower: its sum is 64 bits wide here. The
-C code with a 64-bit sum takes about the same.
+A ratio that needs no interpolation adds up 32-bit sums over each half of the filter,
+as the C code does over the whole of it. The magnitudes of a filter's coefficients add up
+to 3.1, too much for 32 bits, but those of a half to 1.8
+([`coefficients.c`](coefficients.c)), so no input can overflow it.
 
 ## Run
 
