@@ -41,7 +41,7 @@ The output is that of the C code, bit for bit, except where the C code overflows
 | 44100 → 48000, 4 | 60 ns | 43 ns |
 | 44100 → 48000, 10 | 218 ns | 146 ns |
 | 48000 → 16000, 4 | 5 ns | 9 ns |
-| 48000 → 16000, 10 | 16 ns | 18 ns |
+| 48000 → 16000, 10 | 17 ns | 19 ns |
 
 A ratio that needs no interpolation adds up 32-bit sums over each half of the filter,
 as the C code does over the whole of it. The magnitudes of a filter's coefficients add up
@@ -50,7 +50,7 @@ to 3.1, too much for 32 bits, but those of a half to 1.8
 
 ## Run
 
-It needs libq 0.16.0, which [`CMakeLists.txt`](CMakeLists.txt) fetches.
+It needs libq 0.18.0, which [`CMakeLists.txt`](CMakeLists.txt) fetches.
 
 ```bash
 cmake -B build -S libq -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16 \
